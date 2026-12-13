@@ -15,6 +15,10 @@ on:
       - '.github/**'
       - 'requirements-all.txt'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   gcp:
     name: "gcp"
@@ -26,7 +30,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
           architecture: 'x64'
 
       - name: Restore dependency cache
@@ -48,7 +52,7 @@ jobs:
         run: tox
 
       - name: Archive code coverage results
-        uses: actions/upload-artifact@v2
+        uses: actions/upload-artifact@v4
         with:
           name: plugin-gcp-code-coverage-report
           path: ./plugins/gcp/htmlcov/
@@ -69,17 +73,3 @@ jobs:
           user: __token__
           password: ${{ secrets.PYPI_FIXINVENTORY_PLUGIN_GCP }}
           packages_dir: ./plugins/gcp/dist/
-
-      - name: Upload GCP policies
-        if: github.event_name != 'pull_request'
-        working-directory: ./plugins/gcp
-        run: |
-          pip install --upgrade --editable .
-          pip install --upgrade --editable ./tools/gcppolicygen
-          export GITHUB_REF="${{ github.ref }}"
-          export GITHUB_REF_TYPE="${{ github.ref_type }}"
-          export GITHUB_EVENT_NAME="${{ github.event_name }}"
-          export API_TOKEN="${{ secrets.API_TOKEN }}"
-          export SPACES_KEY="${{ secrets.SPACES_KEY }}"
-          export SPACES_SECRET="${{ secrets.SPACES_SECRET }}"
-          gcppolicygen --verbose --spaces-name somecdn --spaces-region ams3 --spaces-path fix/gcp/

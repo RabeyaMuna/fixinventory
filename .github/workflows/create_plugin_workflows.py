@@ -21,6 +21,10 @@ on:
       - '.github/**'
       - 'requirements-all.txt'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   @name@:
     name: "@name@"
@@ -32,7 +36,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
           architecture: 'x64'
 
       - name: Restore dependency cache
@@ -94,7 +98,7 @@ step_run_test = """
         run: tox
 
       - name: Archive code coverage results
-        uses: actions/upload-artifact@v2
+        uses: actions/upload-artifact@v4
         with:
           name: plugin-@name@-code-coverage-report
           path: @directory@/htmlcov/
@@ -134,7 +138,8 @@ for plugin in os.listdir(plugins_path):
                 .replace("@name@", plugin)
                 .replace("@PKGNAME@", f"fixinventory_plugin_{plugin}".upper())
             )
-            if plugin == "aws":
-                yml.write(aws_policygen)
-            elif plugin == "gcp":
-                yml.write(gcp_policygen)
+            # PolicyGen Upload disabled for now. Uncomment when required.
+            # if plugin == "aws":
+            #     yml.write(aws_policygen)
+            # elif plugin == "gcp":
+            #     yml.write(gcp_policygen)
